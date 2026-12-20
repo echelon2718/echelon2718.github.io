@@ -2,7 +2,7 @@
 title: Discrete-Time Diffusion — Apa sebenarnya yang diskret dalam model difusi?
 description: Kita akan memisahkan indeks waktu, nilai piksel, dan bobot training dengan menghitung tiga transisi kecil.
 date: '2025-08-23'
-lang: id
+lang: id-ID
 math: true
 toc: true
 permalink: /posts/discretediff/

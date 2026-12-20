@@ -1,0 +1,34 @@
+---
+layout: default
+---
+{% include lang.html %}
+{% if page.url != '/en/' %}<h1 class="dynamic-title">{{ page.title }}</h1>{% endif %}
+{% if page.group == 'tags' or page.group == 'categories' %}
+  {% assign items = site[page.group] | sort %}
+  {% for item in items %}
+    <a class="post-tag btn btn-outline-primary me-2 mb-2" href="/en/{{ page.group }}/{{ item[0] | slugify }}/">{{ item[0] }} · {{ item[1].size }}</a>
+  {% endfor %}
+{% else %}
+  {% assign items = site.posts | where: 'pin', true %}
+  {% assign more = site.posts | where_exp: 'p', 'p.pin != true' %}
+  {% assign items = items | concat: more %}
+  {% if page.group == 'archives' %}{% assign items = site.posts %}{% endif %}
+  {% if page.term %}{% assign items = site[page.taxonomy][page.term] %}{% endif %}
+  <div id="post-list" class="flex-grow-1 px-xl-1">
+  {% for p in items %}
+    {% assign u = p.url | prepend: '/en' %}
+    {% assign e = site.pages | where: 'url', u | first %}
+    {% if e %}
+    <article class="card-wrapper card">
+      <a href="{{ e.url }}" class="post-preview row g-0">
+        <div class="col-md-12"><div class="card-body">
+          <h1 class="card-title mb-2">{{ e.title | escape }}</h1>
+          <div class="card-text content mt-0 mb-3"><p>{{ e.description | escape }}</p></div>
+          <div class="post-meta">{{ e.date | date: '%b %e, %Y' }} · {{ p.tags | join: ' · ' }}</div>
+        </div></div>
+      </a>
+    </article>
+    {% endif %}
+  {% endfor %}
+  </div>
+{% endif %}

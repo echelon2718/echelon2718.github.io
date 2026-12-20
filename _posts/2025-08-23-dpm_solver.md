@@ -2,7 +2,7 @@
 title: DPM-Solver — Bagian mana dari proses sampling yang perlu kita aproksimasi?
 description: DPM-Solver memisahkan dinamika yang sudah diketahui dari prediksi jaringan. Kita akan menghitung kapan satu evaluasi tambahan layak dibayar.
 date: '2025-08-23'
-lang: id
+lang: id-ID
 math: true
 toc: true
 permalink: /posts/dpm_solver/

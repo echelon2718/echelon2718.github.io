@@ -1,0 +1,19 @@
+{% comment %}
+  Detect appearance language and return it through variable "lang"
+{% endcomment %}
+{% if site.data.locales[page.lang] %}
+  {% assign lang = page.lang %}
+{% elsif site.data.locales[site.lang] %}
+  {% assign lang = site.lang %}
+{% else %}
+  {% assign lang = 'en' %}
+{% endif %}
+
+{% assign local_root = '' %}
+{% assign local_path = page.url %}
+{% assign prefix = page.url | slice: 0, 4 %}
+{% if prefix == '/en/' %}
+  {% assign local_root = '/en' %}
+  {% assign local_path = page.url | remove_first: '/en' %}
+{% endif %}
+{% assign local_home = local_root | append: '/' | relative_url %}

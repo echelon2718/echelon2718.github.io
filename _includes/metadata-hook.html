@@ -1,0 +1,6 @@
+<link rel="stylesheet" href="/assets/css/reading.css">
+{% unless page.url contains '404' %}
+<link rel="alternate" hreflang="id" href="{{ local_path | absolute_url }}">
+<link rel="alternate" hreflang="en" href="{{ local_path | prepend: '/en' | absolute_url }}">
+<script defer src="/assets/js/reading.js"></script>
+{% endunless %}

@@ -6,7 +6,8 @@ lang: en
 math: true
 toc: true
 permalink: /en/posts/dpm_solver/
-layout: translation
+layout: post
+is_translation: true
 ---
 
 [Bahasa Indonesia](/posts/dpm_solver/)　·　[Series index](/en/posts/welcome/)

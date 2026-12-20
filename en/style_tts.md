@@ -6,7 +6,8 @@ lang: en
 math: true
 toc: true
 permalink: /en/posts/style_tts/
-layout: translation
+layout: post
+is_translation: true
 ---
 
 [Bahasa Indonesia](/posts/style_tts/)　·　[Series index](/en/posts/welcome/)

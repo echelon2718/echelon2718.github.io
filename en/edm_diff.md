@@ -6,7 +6,8 @@ lang: en
 math: true
 toc: true
 permalink: /en/posts/edm_diff/
-layout: translation
+layout: post
+is_translation: true
 ---
 
 [Bahasa Indonesia](/posts/edm_diff/)　·　[Series index](/en/posts/welcome/)

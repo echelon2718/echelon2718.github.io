@@ -5,7 +5,8 @@ date: '2026-12-20'
 lang: en
 permalink: /en/posts/welcome/
 toc: true
-layout: translation
+layout: post
+is_translation: true
 ---
 
 [Bahasa Indonesia](/posts/welcome/)

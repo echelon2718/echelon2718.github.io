@@ -1,0 +1,10 @@
+---
+layout: compress
+swcache: true
+---
+{% assign entries = site.pages | where: 'is_translation', true %}
+[
+{% for entry in entries %}
+  {"title": {{ entry.title | jsonify }}, "url": {{ entry.url | jsonify }}, "categories":"Research, AI", "tags":"", "content": {{ entry.description | jsonify }} }{% unless forloop.last %},{% endunless %}
+{% endfor %}
+]

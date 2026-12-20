@@ -6,7 +6,8 @@ lang: en
 math: true
 toc: true
 permalink: /en/posts/discretediff/
-layout: translation
+layout: post
+is_translation: true
 ---
 
 [Bahasa Indonesia](/posts/discretediff/)　·　[Series index](/en/posts/welcome/)
