@@ -1,0 +1,13 @@
+---
+layout: default
+panel_includes:
+  - toc
+---
+{% include lang.html %}
+{% include toc-status.html %}
+<article class="px-1" data-toc="{{ enable_toc }}">
+  <header><h1 data-toc-skip>{{ page.title | escape }}</h1>
+  <p class="post-desc fw-light mb-4">{{ page.description | escape }}</p>
+  <p class="post-meta text-muted">{{ site.social.name }}</p></header>
+  <div class="content">{{ content }}</div>
+</article>
