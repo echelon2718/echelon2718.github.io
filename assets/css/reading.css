@@ -44,3 +44,26 @@ article .content h2{line-height:1.28;margin-top:2.5rem}
 .milestones figcaption strong{display:block;font-size:1rem;margin-bottom:.35rem}
 .milestones figcaption a{white-space:nowrap;font-size:.84rem}
 @media(max-width:600px){.milestones{grid-template-columns:1fr;gap:.8rem}.milestones figure:first-child img{max-height:21rem;object-fit:contain}}
+
+/* About, in both languages */
+.about-years{--year-color:#11675f;list-style:none;margin:1.35rem 0 2rem;padding:0}
+[data-bs-theme=dark] .about-years{--year-color:#7cdac9}
+.content ol.about-years{padding-left:0}
+.about-years li{display:grid;grid-template-columns:3.65rem 1fr;position:relative;gap:1.55rem;margin:0;padding:0 0 1.45rem}
+.about-years li>strong{font-variant-numeric:tabular-nums;color:var(--year-color);font-size:1.05em}
+.about-years li::before{content:"";position:absolute;left:4.05rem;top:.82rem;bottom:-.82rem;width:1px;background:var(--main-border-color)}
+.about-years li::after{content:"";position:absolute;left:calc(4.05rem - 4px);top:calc(.82rem - 4px);width:9px;height:9px;border-radius:50%;background:var(--year-color);box-shadow:0 0 0 4px var(--main-bg)}
+.about-years li:last-child{padding-bottom:0}
+.about-years li:last-child::before{display:none}
+.about-boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.35rem;margin:1.6rem auto 2rem}
+.about-boards figure{min-width:0;margin:0}
+.about-boards img{width:100%;aspect-ratio:1/1;height:auto}
+.about-boards figure figcaption{margin-top:.7rem;color:var(--text-color);text-align:left;line-height:1.55;font-size:.94rem}
+.about-boards figcaption strong{display:block;font-size:1.03rem;margin-bottom:.28rem}
+@media(max-width:600px){
+ .about-boards{grid-template-columns:1fr;gap:1.6rem}
+ .about-years li{display:block;padding:0 0 1.25rem 1.3rem}
+ .about-years li>strong{display:block;margin-bottom:.25rem}
+ .about-years li::before{left:5px}
+ .about-years li::after{left:1px}
+}
