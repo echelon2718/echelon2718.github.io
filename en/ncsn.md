@@ -4,6 +4,7 @@ description: We estimate a log-density gradient without observing the data densi
 date: '2026-12-20'
 lang: en
 math: true
+last_modified_at: '2026-12-21'
 toc: true
 permalink: /en/posts/ncsn/
 layout: post
@@ -28,6 +29,20 @@ For a one-dimensional Gaussian with mean $$m$$ and variance $$v$$ the score is $
 
 ![Two Gaussians have centers −2 and 2 and initial standard deviation 0.35. At high noise their peaks merge. The midpoint score stays zero throughout.](/assets/img/notes/score.png)
 _Two Gaussians have centers −2 and 2 and initial standard deviation 0.35. At high noise their peaks merge. The midpoint score stays zero throughout._
+
+## Can we train without score labels?
+
+Write the objective we wish to minimize. Work in one dimension so the derivatives stay visible. For a prediction $$s_\theta$$ the squared error expands into two terms containing parameters and a constant.
+
+$$\begin{aligned}J&=\frac12\int p(x)\left(s_\theta(x)-\frac{p'(x)}{p(x)}\right)^2\,dx\\&=\frac12\mathbb E_p[s_\theta^2]-\int s_\theta(x)p'(x)\,dx+C.\end{aligned}$$
+
+The middle term contains the unknown density derivative. Integrate by parts. If $$p(x)s_\theta(x)$$ vanishes at both ends of the domain, the boundary term disappears and the derivative moves to the network.
+
+$$J-C=\mathbb E_p\left[\tfrac12s_\theta(x)^2+s_\theta'(x)\right].$$
+
+This is the idea behind [Hyvärinen’s method](https://jmlr.org/papers/v6/hyvarinen05a.html). Try $$s_\theta(x)=-kx$$ on data with zero mean and variance 4. The objective becomes $$2k^2-k$$. It reaches its minimum at $$k=1/4$$. For Gaussian data this recovers the exact score using only sample averages.
+
+In multiple dimensions the last derivative becomes the divergence, a sum over the Jacobian diagonal. A 256 × 256 RGB image has 196,608 such entries. Evaluating them individually with automatic differentiation is costly. There is a deeper issue too. If every observation lies exactly on a curve in two dimensions, an ordinary density on the plane is unavailable. What happens if we blur the curve slightly?
 
 ## The label we already know
 
@@ -76,7 +91,53 @@ def langevin(net):
 
 Move along the score and inject noise with standard deviation $$\sqrt{2h}$$. Start at high noise to make transitions between groups easier, then anneal. In one run 49.34% of 4,096 endpoints were negative. Try removing the random term. Left and right proportions can stay near half even as diversity **within** each component disappears. Check the variances too.
 
+## Where does the relative size of the two groups live?
+
+Move 40% of the total mass from left to right without moving either center. Let $$p$$ be the probability of choosing the right component and $$R$$ the event that a point came from it. Comparing two Gaussian likelihoods of equal variance gives
+
+$$\log\frac{P(R\mid y)}{1-P(R\mid y)}=\log\frac{p}{1-p}+\frac{(y+2)^2-(y-2)^2}{2v}=\log\frac{p}{1-p}+\frac{4y}{v}.$$
+
+The conditional mean of the centers is $$4P(R\mid y)-2$$. Subtract $$y$$ and divide by $$v$$ to recover the score. Equal membership probabilities require zero log odds, so $$y_*=-v\log(p/(1-p))/4$$. This is a classification boundary. The score there vanishes only when $$y_*=0$$.
+
+<div class="note-lab" data-topic="ncsn"></div>
+
+Move the cursor near −2 and then to 0. Near the left peak the lines nearly coincide even though the chance of choosing that component fell from one half to one tenth. In the valley the curves separate sharply, yet very few training examples land there.
+
+~~~python
+def ncsn():
+    # Exact scores for two mixtures with very different mixing proportions
+    x = tensor([-2., 0., 2.])
+    for s in (.2, 2.):
+        v = .35**2 + s**2
+        for p in (.5, .9):
+            log_odds = 4*x/v + log(p/(1-p))
+            mean = 4*log_odds.sigmoid()-2
+            print(s,p,((mean-x)/v).tolist())
+~~~
+
+At noise 0.2 the midpoint values are 0 and 9.846. Raising the noise to 2 gives predictions of 0.122 and 0.547 even at the left center. High noise makes information about proportions accessible in frequently visited regions. Rounding to zero at the peaks under small noise is a numerical precision effect. Gaussians still have tails.
+
+## Why don’t 60 iterations guarantee correct samples?
+
+To dissect the sampler above, replace the mixture by a single centered Gaussian of variance $$v$$. Use its exact score.
+
+$$X_{k+1}=(1-h/v)X_k+\sqrt{2h}\,Z_k,\qquad V_{k+1}=(1-h/v)^2V_k+2h.$$
+
+For the influence of initialization to shrink we need $$\lvert 1-h/v\rvert < 1$$. Under this condition substitute $$V_{k+1}=V_k$$.
+
+$$V_\infty=\frac{2h}{1-(1-h/v)^2}=\frac{v}{1-h/(2v)}.$$
+
+At $$h=v$$ one step erases the initialization and produces twice the target variance. More iterations cannot fix it. At $$h=0.01v$$ stationary bias is only about 0.5%, yet after 60 iterations the initial mean still carries a weight of $$0.99^{60}\approx0.55$$.
+
+For the mixture experiment, measure three quantities separately. Count switches along each path, the final proportion on the right and within-component variance. Repeat with half the step size and twice the iterations to preserve total integration time. Remember that the final noise level is still 0.2. Even an ideal sampler there targets components of variance $$0.35^2+0.2^2$$.
+
 ## Run the experiment
+
+[Download diagnostics.py](/assets/lab/diagnostics.py) for the additional check above. It requires only PyTorch.
+
+~~~bash
+python diagnostics.py ncsn
+~~~
 
 [Download the PyTorch experiments](/assets/lab/experiments.zip) or [read ncsn.py](/assets/lab/ncsn.py). Unzip, use Python 3.12 and run the following commands inside the extracted directory.
 

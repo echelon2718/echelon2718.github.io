@@ -7,7 +7,7 @@ permalink: /en/series/
 
 **01**　[DDPM — How does predicting noise teach a model to draw flowers?](/en/posts/ddpm/)
 
-**02**　[Discrete-Time Diffusion — What exactly is discrete in a diffusion model?](/en/posts/discretediff/)
+**02**　[Discrete diffusion — From Gaussian noise to masked tokens](/en/posts/discretediff/)
 
 **03**　[DDIM — Can we skip denoising steps?](/en/posts/ddim/)
 

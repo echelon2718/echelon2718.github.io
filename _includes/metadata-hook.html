@@ -3,4 +3,5 @@
 <link rel="alternate" hreflang="id" href="{{ local_path | absolute_url }}">
 <link rel="alternate" hreflang="en" href="{{ local_path | prepend: '/en' | absolute_url }}">
 <script defer src="/assets/js/reading.js"></script>
+{% if page.math %}<script defer src="/assets/js/labs.js"></script>{% endif %}
 {% endunless %}

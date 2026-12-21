@@ -20,8 +20,8 @@ New to diffusion? Start with a flower photograph. If you know noise prediction a
 **01　[DDPM](/en/posts/ddpm/)**<br>
 How does predicting noise teach a model to draw flowers?
 
-**02　[Discrete-Time Diffusion](/en/posts/discretediff/)**<br>
-What exactly is discrete in a diffusion model?
+**02　[Discrete diffusion](/en/posts/discretediff/)**<br>
+Why does the same Transformer generate 99.34% valid palindromes under one two-step schedule and just 6.41% under another?
 
 **03　[DDIM](/en/posts/ddim/)**<br>
 Can we skip denoising steps?

@@ -4,6 +4,7 @@ description: Two representations have nearly identical effective rank. Why is on
 date: '2026-12-20'
 lang: en
 math: true
+last_modified_at: '2026-12-21'
 toc: true
 permalink: /en/posts/canope/
 layout: post
@@ -64,6 +65,39 @@ The binary demonstration gives zero MSE between views. Sample covariance eigenva
 
 **Limit of the construction.** If the clean view contains only $$C$$ and a deterministic anchor $$A(C)$$ must be matched exactly, then $$Z=A(C)$$. For discrete targets, $$I(C;Z)=H(A(C))$$. A nonconstant anchor retains some information yet can map two sentences to the same code. The Gaussian counterexample does not describe every training mechanism.
 
+## Did we lose the content or look in the wrong place?
+
+Take two independent fair bits. Let $$C=(C_1,C_2)$$ and let the encoder simply swap them to produce $$Z=(C_2,C_1)$$. For simplicity set $$X=C$$ and hold length fixed.
+
+| C | Z |
+|:--:|:--:|
+| 00 | 00 |
+| 01 | 10 |
+| 10 | 01 |
+| 11 | 11 |
+
+Cover the second bit of every pair in $$Z$$. When the first representation bit is zero, the first target bit is equally often zero and one. The same holds when the first representation bit is one. Even an unlimited local predictor can achieve only 50% accuracy.
+
+Uncover the whole representation and swap the positions back. Accuracy rises to 100%. With full access $$H(C\mid Z)=0$$. With local access $$H(C_1\mid Z_1)+H(C_2\mid Z_2)=2\log 2$$. The complete sequence has lost no information.
+
+### Unpacking the local loss
+
+Suppress fixed side information and add and subtract $$\sum_i H(C_i\mid Z)$$. This gives a simplified version of Eq. 26 in our appendix.
+
+$$\begin{aligned}\sum_i H(C_i\mid Z_i)={}&H(C\mid Z)\\&+\left[\sum_i H(C_i\mid Z)-H(C\mid Z)\right]\\&+\sum_i I(C_i;Z_{-i}\mid Z_i).\end{aligned}$$
+
+The first term measures ambiguity after seeing the whole representation. The second measures remaining dependence among answers. For example, if both targets copy a single random bit and $$Z$$ is empty, one bit describes the pair. Separate predictions cost two bits. The third term measures information accessible by looking at other positions. The swap example puts the entire cost into this third term.
+
+### What can a linear head see?
+
+For logits $$Wz+b$$ adding the same constant to all classes leaves softmax unchanged. Take the final class as a reference. Log probability ratios against that class are
+
+$$\log\frac{q_i(z)}{q_K(z)}=(w_i-w_K)^\top z+b_i-b_K.$$
+
+Stack the row differences into a matrix $$A$$. Two inputs give exactly the same predictive distribution if and only if their difference lies in the kernel of $$A$$ for finite logits [1, Proposition 4]. With width 512 and 257 classes this matrix has rank at most 256. At least 256 dimensions of variation are invisible to this fixed head.
+
+This is a statement about the input space of the head. It does not establish that the encoder uses all those directions or that any particular direction holds linguistic information. To test that possibility, project features onto the row space and kernel separately, train readouts under matched budgets and evaluate on unseen text.
+
 ## How does CANOPE test the question?
 
 CANOPE (*Canonicalization-Oriented Predictive Embedding*) consumes UTF-8 bytes. Four encoder blocks produce features at $$N$$ input positions. A resampler constructs $$M$$ position-aware queries. Two noncausal decoder blocks access the queries and encoder features. Each canvas row predicts one of 256 bytes or PAD in parallel.
@@ -91,6 +125,41 @@ def order_test():
 
 Swapping two orthogonal unit vectors gives cosine one after averaging and zero when compared by position. This is a minimal example of what pooling can hide. On natural corruption even PL2 achieves only 12.64% exact match with oracle length [1, Table 1].
 
+## When can higher effective rank increase error?
+
+We can isolate geometry without training a Transformer. Take $$G\sim\mathcal N(0,I)$$ and a target $$Y=\theta^\top G+\epsilon$$ with conditionally zero-mean noise given $$G$$ and variance $$\sigma^2$$. Set $$Z=\Sigma^{1/2}G$$ with strictly positive eigenvalues. As long as the transformation is invertible we can recover $$G$$.
+
+Now restrict the readout to ridge regression with penalty $$\mu\|w\|^2$$. In the eigenbasis the prediction places coefficient $$\sqrt{\lambda_i}w_i$$ on $$G_i$$. Differentiate the quadratic objective in each direction.
+
+$$\begin{aligned}0&=2\sqrt{\lambda_i}(\sqrt{\lambda_i}w_i-\theta_i)+2\mu w_i,\\ w_i^*&=\frac{\sqrt{\lambda_i}\theta_i}{\lambda_i+\mu}.\end{aligned}$$
+
+Put the fitted coefficients back into prediction error without the penalty and subtract the irreducible noise.
+
+$$R_\mu=\mathbb E[(Y-w^{*\top}Z)^2]-\sigma^2=\sum_i\frac{\mu^2\theta_i^2}{(\lambda_i+\mu)^2}.$$
+
+Fix $$\mu=1$$ and use spectrum $$(2-\rho,\rho)$$ to keep total variance equal to two. We compute effective rank from the entropy of variance fractions $$p_i=\lambda_i/2$$ as $$\exp(-\sum_i p_i\log p_i)$$. Move $$\rho$$ toward one.
+
+<div class="note-lab" data-topic="canope"></div>
+
+~~~python
+def canope():
+    for rho in (.2,.8):
+        eigen = tensor([2-rho,rho])
+        p = eigen/eigen.sum()
+        rank = torch.exp(-(p*p.log()).sum())
+        risk = (1+eigen).pow(-2)
+        print(rho,rank.item(),risk.tolist())
+    # A bijective permutation of two independent bits
+    x = torch.cartesian_prod(torch.arange(2),torch.arange(2))
+    z = x.flip(1)
+    print((z==x).float().mean().item(),
+          (z.flip(1)==x).float().mean().item())
+~~~
+
+Moving $$\rho$$ from 0.2 to 0.8 raises rank from 1.384 to 1.960. Risk for the first target rises from 0.1276 to 0.2066. For the second it falls from 0.6944 to 0.3086. A low-amplitude direction requires a larger coefficient to express the same function. Ridge makes that more expensive.
+
+If target direction is unknown and we seek to minimize worst-case risk for a unit-norm target, follow the higher curve. The maximum across targets is minimized when both variances match. Letting the penalty tend to zero for a fixed positive spectrum drives both risks to zero as well. Target direction and readout constraints shape the interpretation of geometry [1, §4.2].
+
 ## Does the difference carry over to speech?
 
 We froze the backbones, used predicted lengths and trained MatchaTTS [[2]](https://arxiv.org/abs/2309.03199) directly on the canvases without decoded text. Across 3,930 LJSpeech validation utterances with corrupted input, Whisper large-v3 transcripts gave word error rates (WER) of 99.22% for PL0 and 21.54% for PL2. The end-to-end phoneme baseline remained stronger at 10.93% [1, Table 5]. Lower WER means fewer word edits relative to the reference.
@@ -100,6 +169,12 @@ These experiments use one training seed with paired bootstrap resampling. They d
 **For your next experiment**, start with the downstream task. If a model must speak an instruction, test sentence identity, exact order and spoken errors separately. Also record who told the model how long the right answer should be.
 
 ## Run the experiment
+
+[Download diagnostics.py](/assets/lab/diagnostics.py) for the additional check above. It requires only PyTorch.
+
+~~~bash
+python diagnostics.py canope
+~~~
 
 [Download the PyTorch experiments](/assets/lab/experiments.zip) or [read canope.py](/assets/lab/canope.py). Unzip, use Python 3.12 and run the following commands inside the extracted directory.
 

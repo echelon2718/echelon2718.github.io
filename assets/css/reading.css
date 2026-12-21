@@ -25,3 +25,22 @@ article .content h2{line-height:1.28;margin-top:2.5rem}
  #topbar:has(#search-input:focus) .reader-tools{display:none}
 }
 @media(max-width:375px){#topbar #topbar-title{display:none}.reader-tools{margin:auto}}
+.note-lab:empty{display:none}
+.note-lab{border:1px solid var(--main-border-color);border-radius:12px;padding:1rem 1.15rem;margin:1.8rem 0;line-height:1.45;background:var(--card-bg);--first:#007e76;--second:#c84a28}
+[data-bs-theme=dark] .note-lab{--first:#66deca;--second:#ff9c78}
+.note-lab label,.note-lab .measures{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.note-lab label{font-weight:600}
+.note-lab input{width:100%;margin:.9rem 0;accent-color:var(--first)}
+.note-lab .measures{font-size:.9rem;font-weight:600}
+.note-lab svg{display:block;width:100%;margin:.4rem auto}
+.note-lab output,.note-lab b{font-variant-numeric:tabular-nums}
+.note-lab .s1{color:var(--first)}
+.note-lab .s2{color:var(--second)}
+.note-lab small{color:var(--text-muted-color);font-size:.85rem}
+.milestones{display:grid;grid-template-columns:1fr 1.7fr;gap:1.3rem;margin:1.2rem auto}
+.milestones figure{min-width:0;margin:0}
+.milestones figure img{width:100%;border-radius:.6rem}
+.milestones figure figcaption{font-size:.94rem;line-height:1.55;margin:.75rem 0;text-align:left;color:var(--text-color)}
+.milestones figcaption strong{display:block;font-size:1rem;margin-bottom:.35rem}
+.milestones figcaption a{white-space:nowrap;font-size:.84rem}
+@media(max-width:600px){.milestones{grid-template-columns:1fr;gap:.8rem}.milestones figure:first-child img{max-height:21rem;object-fit:contain}}

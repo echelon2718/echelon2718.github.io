@@ -11,7 +11,7 @@ permalink: /series/
 **01　Denoising Diffusion Probabilistic Models**<br>
 [Indonesia](/posts/ddpm/) · [English](/en/posts/ddpm/)
 
-**02　Discrete-Time Diffusion Models**<br>
+**02　Difusi diskret · D3PM dan masked diffusion**<br>
 [Indonesia](/posts/discretediff/) · [English](/en/posts/discretediff/)
 
 **03　Denoising Diffusion Implicit Models**<br>

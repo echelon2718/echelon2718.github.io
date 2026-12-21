@@ -4,6 +4,7 @@ description: We start with one pixel, derive the DDPM update and train a small U
 date: '2026-12-20'
 lang: en
 math: true
+last_modified_at: '2026-12-21'
 toc: true
 permalink: /en/posts/ddpm/
 layout: post
@@ -45,6 +46,22 @@ $$x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon.$$
 
 For a pixel of 0.8, $$\bar\alpha_t=0.36$$ and noise of −0.5, the observation becomes $$0.6(0.8)+0.8(-0.5)=0.08$$. That 0.08 alone cannot tell us whether the original pixel was bright. Nearby pixels narrow the possibilities.
 
+## What are we actually maximizing?
+
+Pick a particular sunflower photograph. How likely is the model to produce it? For continuous pixel values we would evaluate its density. We know how to evaluate each learned reverse step. The trouble is that infinitely many paths can reach the same photograph.
+
+$$p_\theta(x_0)=\int p(x_T)\prod_{t=1}^T p_\theta(x_{t-1}\mid x_t)\,dx_{1:T}.$$
+
+Multiply and divide the integrand by the forward path density $$q(x_{1:T}\mid x_0)$$. We now have an expectation under a distribution we can sample. Since the logarithm is concave, the log of a positive average is at least the average log. Apply this Jensen inequality and flip the sign.
+
+$$-\log p_\theta(x_0)\leq\mathbb E_q\left[\log\frac{q(x_{1:T}\mid x_0)}{p_\theta(x_{0:T})}\right].$$
+
+Factor the numerator starting at the far end of the path, keeping the clean image in the conditioning set. Three costs appear in the DDPM variational bound [2, Eq. 5].
+
+$$\begin{aligned}L_T&=D_{\rm KL}(q(x_T\mid x_0)\Vert p(x_T)),\\ L_{t-1}&=\mathbb E_q D_{\rm KL}(q(x_{t-1}\mid x_t,x_0)\Vert p_\theta(x_{t-1}\mid x_t)),\quad t\ge 2,\\ L_0&=-\mathbb E_q\log p_\theta(x_0\mid x_1).\end{aligned}$$
+
+Imagine training the network on the first term alone. With a fixed schedule and prior it contains no network parameters. Its gradient vanishes. The last term asks us to explain the observed pixels. DDPM integrates density over intensity bins for 8-bit observations. In between lie $$T-1$$ local problems. Each compares two predictions of the preceding state.
+
 ## How do we reverse a random process?
 
 During training we know $$x_0$$. Bayes’ rule lets us work backwards one step. Write $$a=\bar\alpha_t$$ and $$b=\bar\alpha_{t-1}$$. Multiply the forward transition likelihood by the previous marginal.
@@ -71,6 +88,52 @@ def objective(net,x0,abar):
 ~~~
 
 Images have shape **B × 3 × 32 × 32**. Adding three singleton dimensions lets PyTorch broadcast one coefficient across every channel and pixel of an image. Python index 0 denotes the first noisy step. Squared error is minimized by the conditional mean $$\mathbb E[\epsilon\mid x_t,t]$$. This explains why training works even when many clean images could produce the same noisy observation.
+
+## Why isn’t the tractable posterior enough?
+
+Imagine a clean pixel equally likely to be −1 or +1. After observing $$x_t=0$$, the two sources remain equally plausible. For each clean value we have one Gaussian posterior. Forget the identity of the clean pixel and the remaining distribution is a mixture of two Gaussians.
+
+Write $$c=\sqrt b\,\beta_t/(1-a)$$. At that observation the two component means are $$-c$$ and $$c$$. The law of total variance gives
+
+$$\mathrm{Var}(x_{t-1}\mid x_t=0)=\tilde\beta_t+c^2.$$
+
+We just identified uncertainty lost by using only the conditional posterior variance. Even a perfect mean predictor would return zero. This is one reason a single large jump using a point estimate can wash out detail.
+
+### Following a weight down to the code
+
+Substitute the clean estimate into the posterior mean. The coefficient on $$x_t$$ simplifies to $$1/\sqrt{\alpha_t}$$. The means differ only through the noise prediction error. For fixed model variance $$\sigma_t^2>0$$ the parameter-dependent part of the KL becomes
+
+$$\frac{\|\tilde\mu_t-\mu_\theta\|^2}{2\sigma_t^2}=\frac{\beta_t^2}{2\sigma_t^2\alpha_t(1-\bar\alpha_t)}\|\epsilon-\epsilon_\theta\|^2.$$
+
+If $$\sigma_t^2=\beta_t$$ and $$\beta_t=0.01$$, the weight is about 0.253 at $$1-\bar\alpha_t=0.02$$ and 0.0101 at 0.5. Removing it changes the relative priority of two examples by nearly a factor of 25. These priorities matter because all times share network parameters.
+
+## Does a small loss guarantee a good image?
+
+Suppose clean pixels and noise are independent standard Gaussians. Now $$x_t$$ is standard Gaussian too. Joint Gaussianity makes linear regression optimal. The covariance of noise with the observation is $$\sqrt{1-a}$$ and the observation has unit variance.
+
+$$\hat\epsilon=\sqrt{1-a}\,x_t,\qquad\hat x_0=\sqrt a\,x_t.$$
+
+Subtract predictions from targets and compute residual variances. We get $$a$$ for noise and $$1-a$$ for clean data. Move the slider to the left. The network can predict noise almost perfectly because nearly everything it sees is noise.
+
+<div class="note-lab" data-topic="ddpm"></div>
+
+~~~python
+def ddpm():
+    # An intentionally simple baseline on unit Gaussian data
+    x, noise = torch.randn(2, 200000)
+    for a in (.01, .5, .99):
+        y = sqrt(a)*x + sqrt(1-a)*noise
+        guess = sqrt(1-a)*y
+        x_hat = (y-sqrt(1-a)*guess)/sqrt(a)
+        m = (guess-noise).square().mean()
+        n = (x_hat-x).square().mean()
+        assert abs(m-a) < .012 and abs(n-(1-a)) < .012
+        print(a, round(m.item(), 4), round(n.item(), 4))
+~~~
+
+At $$a=0.01$$ the simulation gives a noise MSE of 0.0100 and a reconstruction MSE of 0.9944. Real images will change the curves. Yet on every unclipped example the ratio of squared reconstruction error to squared noise error remains $$(1-a)/a$$ whenever the denominator is nonzero.
+
+[Salimans and Ho](https://arxiv.org/abs/2202.00512) discuss an alternative target $$v=\sqrt a\,\epsilon-\sqrt{1-a}\,x_0$$. Stack the equations for $$x_t$$ and $$v$$ into a rotation. Its inverse is its transpose, giving $$x_0=\sqrt a\,x_t-\sqrt{1-a}\,v$$. There is no division by a tiny number as $$a$$ approaches zero.
 
 ## From photographs to new samples
 
@@ -107,7 +170,42 @@ Mean squared error (MSE) fell from 0.469 over the first 100 updates to 0.115 ove
 
 **Try it.** Compare the three sample files produced by the program. The initial noise is held fixed across checkpoints. To investigate memorization, inspect the nearest training neighbors of each sample and compare distances with those for deliberately held-out photographs.
 
+## Reading a U-Net through its tensor shapes
+
+~~~python
+def block(c, k, stride=1):
+    return nn.Sequential(nn.Conv2d(c,k,3,stride,1),nn.GroupNorm(4,k),nn.SiLU(),
+                         nn.Conv2d(k,k,3,1,1),nn.GroupNorm(4,k),nn.SiLU())
+~~~
+
+~~~python
+class SmallUNet(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.time = nn.Embedding(T, 8)
+        self.a, self.b, self.c = block(11,16), block(16,32,2), block(32,48,2)
+        self.d, self.e = block(80,32), block(48,16)
+        self.out = nn.Conv2d(16,3,3,1,1)
+    def forward(self,x,t):
+        z = self.time(t)[:,:,None,None].expand(-1,-1,*x.shape[2:])
+        a = self.a(torch.cat([x,z],1))
+        b = self.b(a)
+        c = self.c(b)
+        d = self.d(torch.cat([F.interpolate(c,scale_factor=2),b],1))
+        return self.out(self.e(torch.cat([F.interpolate(d,scale_factor=2),a],1)))
+~~~
+
+Why does the decoder contain an 80? After upsampling, the deepest tensor still has 48 channels. We append 32 from the encoder at 16 × 16 resolution. The next block receives 32 + 16 channels at 32 × 32. The last three must match the noise used as the label.
+
+To test the sampler, replace the network prediction with the true noise for one example and time. Check reconstruction before clipping. Then draw thousands of samples of a single reverse step from the same input. Their empirical mean and variance should approach the posterior formulas. The first test catches schedule inconsistencies. The second can catch a variance mistakenly used as a standard deviation.
+
 ## Run the experiment
+
+[Download diagnostics.py](/assets/lab/diagnostics.py) for the additional check above. It requires only PyTorch.
+
+~~~bash
+python diagnostics.py ddpm
+~~~
 
 [Download the PyTorch experiments](/assets/lab/experiments.zip) or [read flowers.py](/assets/lab/flowers.py). Unzip, use Python 3.12 and run the following commands inside the extracted directory.
 
